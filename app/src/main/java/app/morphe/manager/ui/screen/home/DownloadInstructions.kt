@@ -52,6 +52,8 @@ sealed class ApkDownloadSource(val label: String?) {
 
     data object Uptodown : ApkDownloadSource("Uptodown.com")
 
+    data object ApkPure : ApkDownloadSource("APKPure.com")
+
     /** Search results rather than one app page, used when the API knows no direct link. */
     data object WebSearch : ApkDownloadSource("Google")
 
@@ -86,6 +88,7 @@ sealed class ApkDownloadSource(val label: String?) {
                 host.endsWith("apkmirror.com") ->
                     ApkMirror(onDownloadPage = path.endsWith("-android-apk-download"))
                 host.endsWith("uptodown.com") -> Uptodown
+                host.endsWith("apkpure.com") || host.endsWith("apkpure.net") -> ApkPure
                 host.endsWith("google.com") -> WebSearch
                 else -> Other(host)
             }
@@ -99,9 +102,10 @@ private fun ApkDownloadSource.destinationLabel(): String =
     label ?: stringResource(R.string.home_download_instructions_destination)
 
 /** Site button an instruction step points at, redrawn below the step so it can be recognized. */
-private enum class SiteButton { ApkMirror, Uptodown }
+private enum class SiteButton { ApkMirror, Uptodown, ApkPure }
 
 private val UptodownBrandColor = Color(0xFF4CB050)
+private val ApkPureBrandColor = Color(0xFF24CD77)
 
 /**
  * One numbered instruction line.
@@ -161,6 +165,13 @@ private fun ApkDownloadSource.instructionSteps(
             DownloadStep(
                 text = AnnotatedString(stringResource(R.string.home_download_instructions_step2_part1)),
                 button = SiteButton.Uptodown
+            )
+        )
+
+        ApkDownloadSource.ApkPure -> listOf(
+            DownloadStep(
+                text = AnnotatedString(stringResource(R.string.home_download_instructions_step2_part1)),
+                button = SiteButton.ApkPure
             )
         )
 
@@ -468,6 +479,32 @@ private fun SiteDownloadButton(
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(Defaults.IconSizeSmall)
+                )
+            }
+        }
+
+        // APKPure uses its own green for every app. Bundles are labelled XAPK rather than APK
+        SiteButton.ApkPure -> Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(24.dp),
+            color = ApkPureBrandColor
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Download,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(Defaults.IconSizeSmall)
+                )
+                Text(
+                    text = if (isApkBundle) "Download XAPK" else "Download APK",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
                 )
             }
         }
